@@ -1,4 +1,5 @@
-// The card pool: three wardens, forty-four verses to draft, upgrade and combine.
+// The card pool: three wardens, forty-eight verses to draft, upgrade and combine.
+// Tide verses (tideDmg / tideBlock / flipTide) ride the Turning Tide in tide.js.
 // fx is read by combat.js; `up` overrides fields when a card is upgraded at a rest site.
 
 export const HEROES = [
@@ -77,6 +78,11 @@ export const CARDS = [
   C('offering', 'Offering to the Deep', 0, 'skill', 'uncommon', 'flame', { self: 4, energy: 2, draw: 2 }, 'Lose 4 HP. Gain 2 Breath. Draw 2 cards. Exhaust.', { fx: { self: 4, energy: 2, draw: 3 }, text: 'Lose 4 HP. Gain 2 Breath. Draw 3 cards. Exhaust.' }, { exhaust: true }),
   C('regrowth', 'Regrowth', 1, 'power', 'uncommon', 'leaf', { regen: 3 }, 'Gain 3 Regen.', { fx: { regen: 5 }, text: 'Gain 5 Regen.' }),
 
+  // --- tide verses: ride the Turning Tide (see tide.js) ---
+  C('low-water-psalm', 'Low-Water Psalm', 1, 'skill', 'common', 'wave', { block: 6, tideBlock: 6 }, 'Gain 6 Ward. LOW TIDE: +6 more.', { fx: { block: 8, tideBlock: 8 }, text: 'Gain 8 Ward. LOW TIDE: +8 more.' }),
+  C('moonlit-verse', 'Moonlit Verse', 1, 'attack', 'uncommon', 'eye', { dmg: 7, tideDmg: 7 }, 'Deal 7 damage. HIGH TIDE: +7 more.', { fx: { dmg: 9, tideDmg: 9 }, text: 'Deal 9 damage. HIGH TIDE: +9 more.' }),
+  C('tidecaller', 'Tidecaller', 1, 'skill', 'uncommon', 'compass', { flipTide: true, draw: 2 }, 'Turn the tide now. Draw 2 cards.', { cost: 0, fx: { flipTide: true, draw: 2 }, text: 'Turn the tide now. Draw 2 cards.' }),
+
   // --- rare ---
   C('leviathan-call', 'Leviathan Call', 3, 'attack', 'rare', 'storm', { dmg: 26, aoe: true }, 'Deal 26 damage to ALL enemies.', { fx: { dmg: 34, aoe: true }, text: 'Deal 34 damage to ALL enemies.' }),
   C('final-verse', 'The Final Verse', 2, 'attack', 'rare', 'verse', { dmg: 12, perVerse: 4 }, 'Deal 12 damage, +4 for each card played this turn. Exhaust.', { fx: { dmg: 16, perVerse: 5 }, text: 'Deal 16 damage, +5 for each card played this turn. Exhaust.' }, { exhaust: true }),
@@ -85,6 +91,8 @@ export const CARDS = [
   C('glass-tide', 'Glass Tide', 1, 'skill', 'rare', 'gem', { block: 12, draw: 2 }, 'Gain 12 Ward. Draw 2 cards. Exhaust.', { fx: { block: 16, draw: 2 }, text: 'Gain 16 Ward. Draw 2 cards. Exhaust.' }, { exhaust: true }),
   C('siren-song', 'Siren Song', 2, 'skill', 'rare', 'verse', { weak: 3, vuln: 3, aoe: true }, 'Apply 3 Sapped and 3 Exposed to ALL enemies.', { cost: 1, fx: { weak: 3, vuln: 3, aoe: true }, text: 'Apply 3 Sapped and 3 Exposed to ALL enemies.' }),
   C('apotheosis', 'Apotheosis', 2, 'skill', 'rare', 'flame', { str: 2, dex: 2, heal: 6 }, 'Gain 2 Might and 2 Grace. Heal 6 HP. Exhaust.', { cost: 1, fx: { str: 2, dex: 2, heal: 6 }, text: 'Gain 2 Might and 2 Grace. Heal 6 HP. Exhaust.' }, { exhaust: true }),
+
+  C('king-tide', 'King Tide', 2, 'attack', 'rare', 'wave', { dmg: 10, aoe: true, tideDmg: 8 }, 'Deal 10 damage to ALL enemies. HIGH TIDE: +8 more.', { fx: { dmg: 13, aoe: true, tideDmg: 10 }, text: 'Deal 13 damage to ALL enemies. HIGH TIDE: +10 more.' }),
 
   // --- curses & statuses (never drafted) ---
   C('waterlogged', 'Waterlogged', -1, 'curse', 'curse', 'wave', {}, 'Unplayable. At end of turn, lose 2 HP.', {}, { unplayable: true }),

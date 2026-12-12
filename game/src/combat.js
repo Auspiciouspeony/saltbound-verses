@@ -5,13 +5,14 @@
 import { cardView } from './data-cards.js';
 import { ENEMY_BY_ID } from './data-foes.js';
 import { hasRelic, makeCard } from './run.js';
+import { tideState } from './tide.js';
 
 export function startCombat(run, foeIds, kind) {
-  const scale = 1 + run.floor * 0.025 + (run.tempest ? 0.15 : 0);
+  const scale = 1 + run.floor * 0.05 + (run.tempest ? 0.15 : 0);
   const combat = {
     kind, turn: 0, over: null, log: [], events: [],
     drawPile: run.rng.shuffle(run.deck), hand: [], discard: [], exhausted: [],
-    energy: 0, maxEnergy: 3, cardsThisTurn: 0, retainWard: false,
+    energy: 0, maxEnergy: 3, cardsThisTurn: 0, retainWard: false, tideFlip: false,
     player: {
       ward: 0, str: 0, dex: 0, vuln: 0, weak: 0, frail: 0,
       thorns: 0, plated: 0, regen: 0, artifact: 0, drawPerTurn: 0,
@@ -119,6 +120,16 @@ function beginPlayerTurn(run, first = false) {
     if (healed) emit(run, { t: 'heal', who: 'player', n: healed });
   }
   c.energy = c.maxEnergy;
+  const tide = tideState(run);
+  if (!first) {
+    log(run, `The tide turns — ${tide.label}: ${tide.effect}.`);
+    emit(run, { t: 'tide', high: tide.high });
+    if (hasRelic(run, 'choir-bell')) {
+      p.ward += 4;
+      emit(run, { t: 'block', who: 'player', n: 4 });
+      log(run, 'The Choir Bell tolls — gain 4 Ward.');
+    }
+  }
   drawCards(run, 5 + p.drawPerTurn + (first && hasRelic(run, 'sailors-knot') ? 1 : 0));
 }
 
@@ -217,7 +228,9 @@ export function playCard(run, uid, targetIndex = 0) {
   const targets = fx.aoe ? alive : target ? [target] : [];
   if (fx.dmg) {
     const bonus = (fx.perVerse ?? 0) * (c.cardsThisTurn - 1);
-    const each = attackDamage(fx.dmg + bonus, p.str, p.weak, 0);
+    const tide = tideState(run);
+    const tideBonus = tide.attackBonus + (tide.high ? (fx.tideDmg ?? 0) : 0);
+    const each = attackDamage(fx.dmg + bonus + tideBonus, p.str, p.weak, 0);
     for (const foe of targets) {
       for (let hit = 0; hit < (fx.hits ?? 1); hit++) {
         if (foe.hp <= 0) break;
@@ -238,7 +251,9 @@ export function playCard(run, uid, targetIndex = 0) {
     }
   }
   if (fx.block || fx.perExhaust) {
-    const raw = (fx.block ?? 0) + (fx.perExhaust ?? 0) * c.exhausted.length + p.dex;
+    const tide = tideState(run);
+    const raw = (fx.block ?? 0) + (fx.perExhaust ?? 0) * c.exhausted.length + p.dex
+      + tide.wardBonus + (!tide.high ? (fx.tideBlock ?? 0) : 0);
     const gained = p.frail > 0 ? Math.floor(raw * 0.75) : raw;
     p.ward += gained;
     emit(run, { t: 'block', who: 'player', n: gained });
@@ -269,6 +284,16 @@ export function playCard(run, uid, targetIndex = 0) {
     emit(run, { t: 'status', who: 'player', label: view.type === 'power' ? 'POWER!' : 'EXHAUST' });
   } else {
     c.discard.push(instance);
+  }
+  if (fx.flipTide) {
+    c.tideFlip = !c.tideFlip;
+    const tide = tideState(run);
+    log(run, `You turn the tide — ${tide.label}: ${tide.effect}!`);
+    emit(run, { t: 'tide', high: tide.high });
+    if (hasRelic(run, 'choir-bell')) {
+      p.ward += 4;
+      emit(run, { t: 'block', who: 'player', n: 4 });
+    }
   }
   if (fx.draw) drawCards(run, fx.draw);
   checkCombatEnd(run);
@@ -346,7 +371,7 @@ export function endTurn(run) {
       c.discard.push(makeCard(m.card));
       log(run, `${foe.name} adds a curse to your discard pile!`);
     } else if (m.kind === 'summon') {
-      const scale = 1 + run.floor * 0.025;
+      const scale = 1 + run.floor * 0.05;
       const summoned = spawnEnemy(run, m.foe, scale);
       c.enemies.push(summoned);
       log(run, `${foe.name} spawns a ${summoned.name}!`);

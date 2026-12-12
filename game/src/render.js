@@ -6,6 +6,7 @@ import { RELIC_BY_ID, POTION_BY_ID } from './data-foes.js';
 import { intentText } from './combat.js';
 import { availableNodes } from './run.js';
 import { backdrop, creatureArt, glyph, heroArt, NODE_GLYPHS, NODE_LABELS } from './art.js';
+import { tideState, tideBoosts } from './tide.js';
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -13,13 +14,14 @@ export function cardHtml(instance, opts = {}) {
   const v = cardView(instance);
   const cost = v.cost < 0 ? '✕' : v.cost;
   const unaffordable = opts.energy !== undefined && v.cost > opts.energy;
-  const classes = ['card', v.type, v.rarity, opts.dim || unaffordable ? 'dim' : '', opts.pickable ? 'pickable' : '', opts.selected ? 'selected' : ''].join(' ');
+  const classes = ['card', v.type, v.rarity, opts.dim || unaffordable ? 'dim' : '', opts.pickable ? 'pickable' : '', opts.selected ? 'selected' : '', opts.tide ? 'tide-boost' : ''].join(' ');
   const style = opts.style ? ` style="${opts.style}"` : '';
   const act = opts.act ? ` data-act="${opts.act}" data-uid="${instance.uid}" tabindex="0" role="button" aria-label="${esc(v.name)}: ${esc(v.text)}"` : '';
   return `<div class="${classes}"${style}${act}>
     <div class="cost ${unaffordable ? 'unaffordable' : ''}">${cost}</div>
+    ${opts.tide ? `<div class="tide-ribbon">${opts.tide}</div>` : ''}
     <h4>${esc(v.name)}</h4>
-    <div class="art-well">${glyph(v.art, 58)}</div>
+    <div class="art-well">${glyph(v.art, 66)}</div>
     <div class="type-line">${v.type} · ${v.rarity}</div>
     <p class="text">${esc(v.text)}</p>
     ${opts.key ? `<span class="key-hint">${opts.key}</span>` : ''}
@@ -83,7 +85,7 @@ export function titleScreen(S) {
   return `<div class="screen title-screen">
     <div>
       <h1 class="title">SALTBOUND VERSES</h1>
-      <p class="subtitle">Climb the drowned lighthouse. Draft your verses. Silence the Drowned Bell — or join its choir.</p>
+      <p class="subtitle">Climb the drowned lighthouse. Draft your verses, ride the Turning Tide, silence the Drowned Bell — or join its choir.</p>
     </div>
     <div class="hero-row">${heroes}</div>
     <div class="title-controls">
@@ -148,7 +150,7 @@ export function combatScreen(S) {
     return `<div class="fighter foe ${foe.hp <= 0 ? 'dead' : ''} ${targeting && foe.hp > 0 ? 'targetable' : ''}" id="foe-${i}" data-act="foe" data-index="${i}">
       <div class="intent ${calm ? 'calm' : ''}" title="Intent: ${esc(intent?.name ?? '')}">${esc(intentText(run, foe))}
         <span class="move-name">${esc(intent?.name ?? '')}</span></div>
-      <div>${creatureArt(foe.art, foe.tier === 'boss' ? 250 : foe.tier === 'elite' ? 215 : 185)}</div>
+      <div>${creatureArt(foe.art, foe.tier === 'boss' ? 286 : foe.tier === 'elite' ? 252 : 218)}</div>
       <div class="nameplate">${esc(foe.name)}${foe.tier !== 'normal' ? ` <span style="color:#ff9a7a">★ ${foe.tier.toUpperCase()}</span>` : ''}</div>
       <div class="hpbar"><div style="width:${hpPct}%"></div><span>${foe.hp} / ${foe.maxHp} HP</span></div>
       ${statusChips(foe, false)}
@@ -156,16 +158,17 @@ export function combatScreen(S) {
   }).join('');
   const heroHp = Math.max(0, Math.round((run.hp / run.maxHp) * 100));
   const n = c.hand.length;
+  const tide = tideState(run);
   const hand = c.hand.map((card, i) => {
     const tilt = n > 1 ? (i - (n - 1) / 2) * Math.min(4.5, 26 / n) : 0;
     const lift = n > 1 ? Math.abs(i - (n - 1) / 2) * 5 : 0;
     return cardHtml(card, {
       energy: c.energy, key: i + 1, act: 'card',
-      selected: S.selectedUid === card.uid,
+      selected: S.selectedUid === card.uid, tide: tideBoosts(run, cardView(card)),
       style: `transform:rotate(${tilt}deg) translateY(${lift}px);z-index:${10 + i}`,
     });
   }).join('');
-  const log = c.log.slice(0, 3).map((line, i) =>
+  const log = c.log.slice(0, 2).map((line, i) =>
     `<div class="${i ? 'old' : ''}">${esc(line)}</div>`).join('');
   const hint = S.selectedUid !== null
     ? 'Choose a target — click an enemy (Esc to cancel)'
@@ -177,8 +180,12 @@ export function combatScreen(S) {
   return `<div class="screen">
     <div class="battlefield">
       <div class="combat-log">${log}</div>
+      <div class="tide-pill ${tide.high ? 'high' : 'low'}" title="The Turning Tide: HIGH TIDE turns boost attacks, LOW TIDE turns boost Ward. It turns every turn — plan around it!">
+        <span class="tide-wave">${tide.high ? '🌊▲' : '🌊▼'}</span>
+        <b>${tide.label}</b><span>${tide.effect}</span><small>${tide.next}</small>
+      </div>
       <div class="fighter hero-side" id="hero-fighter">
-        <div>${heroArt(run.hero, 196)}</div>
+        <div>${heroArt(run.hero, 234)}</div>
         <div class="nameplate" style="color:${run.hero.color}">${esc(run.hero.name)}</div>
         <div class="hpbar"><div style="width:${heroHp}%"></div><span>${run.hp} / ${run.maxHp} HP</span></div>
         ${statusChips(p, true)}
@@ -189,7 +196,7 @@ export function combatScreen(S) {
       ${hint ? `<div class="hint-bar">${esc(hint)}</div>` : ''}
       <div class="energy-orb" title="Breath: spend it to play cards"><div><b>${c.energy}</b><small>BREATH / ${c.maxEnergy}</small></div></div>
       <button class="pile draw" data-act="pile" data-id="draw" title="Draw pile">${glyph('verse', 30)}<b>${c.drawPile.length}</b><small>DRAW PILE</small></button>
-      <div class="hand">${hand || '<p style="color:#9fb6cc;font-size:18px;padding-bottom:70px">Your hand is empty — end the turn.</p>'}</div>
+      <div class="hand ${n > 5 ? 'many' : ''}">${hand || '<p style="color:#9fb6cc;font-size:18px;padding-bottom:70px">Your hand is empty — end the turn.</p>'}</div>
       <button class="pile discard" data-act="pile" data-id="discard" title="Discard pile">${glyph('wave', 30)}<b>${c.discard.length}</b><small>DISCARD</small></button>
       <button class="end-turn" data-act="end-turn">END TURN<small>Enter ⏎ · Turn ${c.turn}</small></button>
     </div>
@@ -335,6 +342,7 @@ export function modalHtml(S) {
         <div><b>Brine ☠</b> ticks at the start of the enemy turn, ignoring block, then fades by 1. Stack it, double it with Catalyse, and watch elites rot.</div>
         <div><b>Might</b> adds damage to every hit; <b>Grace</b> adds Ward to every block card. <b>Plated</b> grants Ward each turn, <b>Thorns</b> punish attackers, <b>Aegis</b> negates one hex, <b>Regen</b> heals each turn.</div>
         <div><b>Deckbuilding.</b> Win fights to draft 1 of 3 cards (or skip — lean decks win). Elites and the boss grant relics. Rest sites heal, upgrade, or thin your deck. The merchant sells cards, relics, potions and card removal.</div>
+        <div><b>The Turning Tide 🌊.</b> The sea breathes through every fight: on <b>HIGH TIDE</b> turns your attacks deal +2 damage; on <b>LOW TIDE</b> turns your Ward cards gain +3 Ward. It turns every turn and the banner over the battlefield always forecasts the next turn — hold your big attacks for high water, brace on the ebb. Tide verses (Moonlit Verse, Low-Water Psalm, Tidecaller, King Tide) ride it harder, and glowing cards are boosted right now.</div>
         <div><b>Potions</b> (top right) are free to use, any time on your turn. <b>Powers</b> last the whole combat. <b>Exhaust</b> cards leave until the next fight. Curses clog your hand — remove them when you can.</div>
       </div>
       <div class="close-row"><button class="big-btn" data-act="close-modal">Back to the Climb</button></div>

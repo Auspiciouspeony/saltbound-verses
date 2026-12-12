@@ -11,6 +11,7 @@ import { startCombat, playCard, endTurn, usePotion, takeEvents, canPlay } from '
 import { renderApp } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { Rng, seedWord } from './rng.js';
+import { burst, shakeScreen } from './juice.js';
 
 const app = document.getElementById('app');
 const status = document.getElementById('status');
@@ -56,6 +57,15 @@ function showEvents(events) {
   events.forEach((ev, i) => {
     setTimeout(() => {
       if (ev.t === 'play') { sfx.card(); return; }
+      if (ev.t === 'tide') {
+        sfx.tide(ev.high);
+        const div = document.createElement('div');
+        div.className = 'tide-banner';
+        div.textContent = ev.high ? '🌊 HIGH TIDE' : '🌊 LOW TIDE';
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 1200);
+        return;
+      }
       if (ev.t === 'enemyAct') {
         const el = foeEl(ev.who);
         if (el) { el.classList.remove('lunge'); void el.offsetWidth; el.classList.add('lunge'); }
@@ -65,20 +75,27 @@ function showEvents(events) {
       if (!el) return;
       if (ev.t === 'dmg' && ev.n > 0) {
         floater(el, `-${ev.n}`, 'dmg');
+        burst(el, ['#ff5e6e', '#ffb454', '#ffe9b0'], ev.n >= 14 ? 22 : 13, ev.n >= 14 ? 130 : 90);
+        if (ev.n >= 14) shakeScreen(ev.n >= 22);
         el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
         if (ev.who === 'player') sfx.hurt(); else sfx.hit();
       } else if (ev.t === 'blocked' && ev.n > 0) {
         floater(el, `🛡 ${ev.n}`, 'block');
+        burst(el, ['#8fd0ff', '#d7e9ff'], 9, 70);
         sfx.block();
       } else if (ev.t === 'heal') {
         floater(el, `+${ev.n} ♥`, 'heal');
+        burst(el, ['#7ae08a', '#d8ffd0'], 12, 80);
         sfx.heal();
       } else if (ev.t === 'block') {
         floater(el, `🛡 +${ev.n}`, 'block');
+        burst(el, ['#8fd0ff', '#d7e9ff', '#ffe9b0'], 11, 80);
         sfx.block();
       } else if (ev.t === 'status') {
         floater(el, ev.label, 'status');
       } else if (ev.t === 'death') {
+        burst(el, ['#ffd166', '#7ce7ff', '#ffffff'], 30, 160);
+        shakeScreen(true);
         sfx.bell();
       }
     }, i * 130);
@@ -101,6 +118,7 @@ function floater(el, text, cls) {
   div.style.top = `${rect.top + rect.height * 0.32}px`;
   document.body.appendChild(div);
   if (!document.body.classList.contains('shot-mode')) setTimeout(() => div.remove(), 1250);
+  return div;
 }
 
 function banner(text) {
@@ -452,7 +470,7 @@ function stageShot(name) {
   run.gold = 187;
   run.hp = 54;
   run.floor = 5;
-  for (const id of ['sailors-knot', 'verse-stone', 'barnacle-crown', 'tide-glass']) gainRelic(run, RELIC_BY_ID[id]);
+  for (const id of ['sailors-knot', 'verse-stone', 'moon-dial', 'tide-glass']) gainRelic(run, RELIC_BY_ID[id]);
   run.potions = ['fire', 'ward', 'swift'];
   for (const id of ['storm-choir', 'crescendo', 'brine-bloom', 'iron-verse', 'glass-tide', 'maelstrom', 'twin-hooks']) {
     run.deck.push(makeCard(id));
@@ -471,8 +489,8 @@ function stageShot(name) {
     S.screen = 'map';
   } else if (name === 'draft') {
     S.reward = {
-      gold: 47, healed: 0, cards: ['leviathan-call', 'catalyse', 'drowned-choir', 'storm-choir'],
-      relic: RELIC_BY_ID['verse-stone'], potion: 'fire', potionFull: false,
+      gold: 47, healed: 0, cards: ['leviathan-call', 'moonlit-verse', 'drowned-choir', 'king-tide'],
+      relic: RELIC_BY_ID['moon-dial'], potion: 'fire', potionFull: false,
       title: 'ELITE SLAIN', subtitle: 'Captain Vess sinks. Her hoard is yours — draft one verse.',
     };
     S.screen = 'reward';
@@ -481,8 +499,8 @@ function stageShot(name) {
     S.shop = [
       { kind: 'card', id: 'final-verse', price: 118, sold: false },
       { kind: 'card', id: 'maelstrom', price: 74, sold: false },
-      { kind: 'card', id: 'catalyse', price: 66, sold: false },
-      { kind: 'relic', id: 'whale-heart', price: 162, sold: false },
+      { kind: 'card', id: 'tidecaller', price: 66, sold: false },
+      { kind: 'relic', id: 'moon-dial', price: 162, sold: false },
       { kind: 'potion', id: 'might', price: 48, sold: false },
       { kind: 'remove', id: 'remove', price: 75, sold: false },
     ];
@@ -503,7 +521,7 @@ function stageShot(name) {
     c.enemies[0].block = 8;
     c.enemies[1].hp = 19;
     c.enemies[1].weak = 1;
-    c.hand = ['crescendo', 'storm-choir', 'brine-bloom', 'glass-tide', 'iron-verse']
+    c.hand = ['crescendo', 'storm-choir', 'moonlit-verse', 'glass-tide', 'iron-verse']
       .map((id) => makeCard(id));
     c.hand[1].up = true;
     c.drawPile = run.deck.slice(0, 9);
@@ -519,8 +537,12 @@ function stageShot(name) {
   if (S.screen === 'combat') {
     const foe = document.getElementById('foe-0');
     const hero = document.getElementById('hero-fighter');
-    if (foe) floater(foe, '-18', 'dmg');
-    if (hero) floater(hero, '🛡 +11', 'block');
+    if (foe) { floater(foe, '-18', 'dmg'); burst(foe, ['#ff5e6e', '#ffb454', '#ffe9b0'], 20, 125); }
+    if (hero) {
+      const f = floater(hero, '🛡 +11', 'block');
+      f.style.left = `${parseFloat(f.style.left) - 96}px`;
+      burst(hero, ['#8fd0ff', '#d7e9ff'], 10, 75);
+    }
   }
 }
 

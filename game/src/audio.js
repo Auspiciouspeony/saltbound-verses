@@ -71,4 +71,10 @@ export const sfx = {
   victory() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.32, 'triangle', 0.1, null, i * 0.13)); },
   defeat() { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, 'triangle', 0.1, null, i * 0.18)); },
   select() { tone(740, 0.06, 'triangle', 0.045); },
+  tide(high) {
+    // A soft bell over water: rising pair for high tide, falling for low.
+    if (high) { tone(392, 0.5, 'sine', 0.09); tone(587, 0.65, 'sine', 0.08, null, 0.14); }
+    else { tone(587, 0.5, 'sine', 0.08); tone(392, 0.7, 'sine', 0.09, null, 0.14); }
+    noise(0.5, 0.025);
+  },
 };

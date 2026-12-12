@@ -58,6 +58,8 @@ export const RELICS = [
   R('anchor-charm', 'Anchor Charm', 'anchor', 'Start each combat with 8 Ward.'),
   R('siren-scale', 'Siren Scale', 'wave', 'Apply 2 Brine to ALL enemies at combat start.'),
   R('bell-clapper', 'Bell Clapper', 'bell', 'Elite and boss rewards heal you for 12 HP.'),
+  R('moon-dial', 'Moon Dial', 'compass', 'Tide bonuses are +1 stronger: HIGH TIDE attacks +3, LOW TIDE Ward +4.'),
+  R('choir-bell', 'Choir Bell', 'bell', 'Whenever the tide turns, gain 4 Ward.'),
 ];
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map((r) => [r.id, r]));
 

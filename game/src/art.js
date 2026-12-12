@@ -36,72 +36,159 @@ const CREATURES = {
   ghoul: { body: '#9aa78e', dark: '#46523e', eye: '#c6ff7a', shape: 'M116 16 C160 16 182 58 182 108 L196 168 H36 L50 108 C50 58 72 16 116 16 Z M92 168 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0 M66 96 a10 14 0 1 0 20 0 a10 14 0 1 0 -20 0 M146 96 a10 14 0 1 0 20 0 a10 14 0 1 0 -20 0' },
   cultist: { body: '#4a5f8a', dark: '#1e2a44', eye: '#7ae0ff', shape: 'M116 10 C156 30 176 74 172 128 L186 190 H46 L60 128 C56 74 76 30 116 10 Z M84 84 a32 36 0 1 0 64 0 a32 36 0 1 0 -64 0' },
   kelp: { body: '#4d7a4a', dark: '#223d24', eye: '#ffe066', shape: 'M40 192 C30 130 66 118 52 66 C44 34 74 14 92 40 C104 58 84 76 96 104 C106 128 132 112 128 76 C125 44 158 30 170 58 C180 82 152 100 166 132 C178 160 196 168 194 192 Z' },
-  captain: { body: '#9a5050', dark: '#40202a', eye: '#ffd166', eyes: [104, 128, 92], shape: 'M116 44 C140 44 152 66 150 92 L168 196 L132 196 L118 140 L104 196 L64 196 L82 92 C80 66 92 44 116 44 Z M62 60 L116 18 L170 60 L152 70 C128 58 104 58 80 70 Z M148 96 L208 30 L222 42 L172 118 Z M84 118 H150 L154 134 H80 Z M92 92 a24 26 0 1 0 48 0 a24 26 0 1 0 -48 0' },
+  captain: { body: '#c05a4e', dark: '#4a1e28', eye: '#ffd166', eyes: [104, 128, 92], shape: 'M116 44 C142 44 154 68 152 94 L176 196 L138 196 L120 138 L102 196 L56 196 L80 94 C78 68 90 44 116 44 Z M56 62 L116 14 L176 62 L154 74 C128 60 104 60 78 74 Z M150 92 L214 22 L228 36 L174 118 Z M80 116 H152 L156 134 H76 Z M92 92 a24 26 0 1 0 48 0 a24 26 0 1 0 -48 0' },
   choir: { body: '#5c4a8a', dark: '#2a2044', eye: '#e0aaff', shape: 'M116 8 C162 8 188 56 188 116 L202 190 H30 L44 116 C44 56 70 8 116 8 Z M82 92 a34 30 0 1 0 68 0 a34 30 0 1 0 -68 0 M70 150 H162 M78 168 H154' },
   pearl: { body: '#c9a7b8', dark: '#6b4258', eye: '#fff3b0', shape: 'M16 150 C10 70 70 22 116 22 C162 22 222 70 216 150 C170 122 62 122 16 150 Z M40 176 C80 148 152 148 192 176 L182 194 H50 Z M92 84 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0' },
   bellboss: { body: '#a8842c', dark: '#4a380e', eye: '#ff5e3a', shape: 'M116 6 C176 6 206 70 206 140 L224 178 H8 L26 140 C26 70 56 6 116 6 Z M84 196 a32 18 0 0 0 64 0 Z M58 92 a14 20 0 1 0 28 0 a14 20 0 1 0 -28 0 M146 92 a14 20 0 1 0 28 0 a14 20 0 1 0 -28 0 M76 142 C96 158 136 158 156 142 L148 160 C128 172 104 172 84 160 Z' },
 };
 
+// Painted detail strokes per species: feathers, coat buttons, barnacles, runes.
+const DETAILS = {
+  gull: 'M60 150 C96 118 150 112 184 132 M74 166 C104 142 146 138 172 150 M150 30 L196 52 L158 66',
+  husk: 'M70 60 a9 9 0 1 0 .1 0 M150 52 a7 7 0 1 0 .1 0 M116 128 a11 11 0 1 0 .1 0 M84 150 a6 6 0 1 0 .1 0',
+  eel: 'M40 150 C76 116 66 84 104 66 M150 96 C168 112 160 136 134 144 M176 40 L196 18 L196 52',
+  sailor: 'M92 110 H140 M96 140 H136 M116 96 V188 M86 34 L116 12 L146 34',
+  spider: 'M92 58 C104 46 128 46 140 58 M92 118 C104 108 128 108 140 118',
+  ghoul: 'M84 44 C100 34 132 34 148 44 M92 132 H140 M100 150 H132',
+  cultist: 'M116 34 V78 M92 150 C106 140 126 140 140 150 M84 172 H148',
+  kelp: 'M70 170 C84 150 70 128 84 108 M150 176 C140 152 156 132 146 110 M104 60 a8 8 0 1 0 .1 0',
+  captain: 'M104 118 h8 M104 140 h8 M104 162 h8 M84 100 L148 100 M62 62 L116 22 L170 62 M196 44 L214 26',
+  choir: 'M76 128 H156 M84 150 H148 M96 170 H136 M116 30 V60',
+  pearl: 'M52 128 C84 104 148 104 180 128 M76 96 C96 80 136 80 156 96',
+  bellboss: 'M44 118 C80 98 152 98 188 118 M60 148 C92 132 140 132 172 148 M116 20 V48',
+};
+
 export function creatureArt(art, size = 190) {
   const c = CREATURES[art] ?? CREATURES.ghoul;
   const id = `g-${art}-${size}`;
+  const eyes = c.eyes ?? [96, 136, 86];
   return `<svg class="creature" width="${size}" height="${Math.round(size * 0.86)}" viewBox="0 0 232 200" aria-hidden="true">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${c.body}"/><stop offset="1" stop-color="${c.dark}"/>
-    </linearGradient></defs>
-    <ellipse cx="116" cy="190" rx="86" ry="10" fill="rgba(0,0,0,.45)"/>
-    <path d="${c.shape}" fill="url(#${id})" stroke="rgba(0,0,0,.55)" stroke-width="3" stroke-linejoin="round" fill-rule="evenodd"/>
-    <circle cx="${(c.eyes ?? [96, 136, 86])[0]}" cy="${(c.eyes ?? [96, 136, 86])[2]}" r="6" fill="${c.eye}"><animate attributeName="opacity" values="1;.55;1" dur="2.6s" repeatCount="indefinite"/></circle>
-    <circle cx="${(c.eyes ?? [96, 136, 86])[1]}" cy="${(c.eyes ?? [96, 136, 86])[2]}" r="6" fill="${c.eye}"><animate attributeName="opacity" values="1;.55;1" dur="2.6s" repeatCount="indefinite"/></circle>
+      <stop offset="0" stop-color="${c.body}"/><stop offset=".55" stop-color="${c.body}"/><stop offset="1" stop-color="${c.dark}"/>
+    </linearGradient>
+    <radialGradient id="${id}-halo" cx=".5" cy=".45" r=".55">
+      <stop offset="0" stop-color="${c.eye}" stop-opacity=".28"/><stop offset="1" stop-color="${c.eye}" stop-opacity="0"/>
+    </radialGradient></defs>
+    <circle cx="116" cy="100" r="104" fill="url(#${id}-halo)"/>
+    <ellipse cx="116" cy="190" rx="92" ry="11" fill="rgba(0,0,0,.5)"/>
+    <ellipse cx="116" cy="188" rx="70" ry="7" fill="rgba(120,210,240,.20)"/>
+    <path d="${c.shape}" fill="url(#${id})" stroke="rgba(255,240,210,.5)" stroke-width="3.5" stroke-linejoin="round" fill-rule="evenodd"/>
+    <path d="${DETAILS[art] ?? ''}" fill="none" stroke="rgba(8,10,20,.55)" stroke-width="5" stroke-linecap="round"/>
+    <path d="${DETAILS[art] ?? ''}" fill="none" stroke="${c.eye}" stroke-width="2" stroke-linecap="round" opacity=".65"/>
+    <circle cx="${eyes[0]}" cy="${eyes[2]}" r="10" fill="${c.eye}" opacity=".35"/>
+    <circle cx="${eyes[1]}" cy="${eyes[2]}" r="10" fill="${c.eye}" opacity=".35"/>
+    <circle cx="${eyes[0]}" cy="${eyes[2]}" r="6.5" fill="${c.eye}"><animate attributeName="opacity" values="1;.55;1" dur="2.6s" repeatCount="indefinite"/></circle>
+    <circle cx="${eyes[1]}" cy="${eyes[2]}" r="6.5" fill="${c.eye}"><animate attributeName="opacity" values="1;.55;1" dur="2.6s" repeatCount="indefinite"/></circle>
+    <circle cx="${eyes[0]}" cy="${eyes[2]}" r="2.4" fill="#fff8e6"/>
+    <circle cx="${eyes[1]}" cy="${eyes[2]}" r="2.4" fill="#fff8e6"/>
   </svg>`;
 }
 
 export function heroArt(hero, size = 170) {
-  const cloak = hero.id === 'ondine' ? '#14524e' : hero.id === 'cask' ? '#3d2c5c' : '#5c3a1e';
+  const cloak = hero.id === 'ondine' ? '#1a7a70' : hero.id === 'cask' ? '#5c4390' : '#9a5c26';
+  const deep = hero.id === 'ondine' ? '#0a2e30' : hero.id === 'cask' ? '#221640' : '#3a2210';
   const trim = hero.color;
   return `<svg class="creature hero-art" width="${size}" height="${Math.round(size * 1.08)}" viewBox="0 0 200 216" aria-hidden="true">
     <defs><linearGradient id="hero-${hero.id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${cloak}"/><stop offset="1" stop-color="#10131f"/>
-    </linearGradient></defs>
-    <ellipse cx="100" cy="206" rx="66" ry="9" fill="rgba(0,0,0,.5)"/>
-    <path d="M100 14 C136 14 152 52 148 96 L164 198 H36 L52 96 C48 52 64 14 100 14 Z" fill="url(#hero-${hero.id})" stroke="rgba(0,0,0,.6)" stroke-width="3"/>
-    <path d="M72 62 a28 32 0 1 0 56 0 a28 32 0 1 0 -56 0" fill="#0b0e18"/>
-    <circle cx="90" cy="62" r="4.5" fill="${trim}"><animate attributeName="opacity" values="1;.5;1" dur="3s" repeatCount="indefinite"/></circle>
-    <circle cx="110" cy="62" r="4.5" fill="${trim}"><animate attributeName="opacity" values="1;.5;1" dur="3s" repeatCount="indefinite"/></circle>
-    <path d="M52 128 C76 112 124 112 148 128 L144 146 C120 132 80 132 56 146 Z" fill="${trim}" opacity=".85"/>
-    <g transform="translate(138,86) scale(.62)"><path d="${GLYPHS[hero.glyph]}" fill="${trim}"/></g>
-    <circle cx="169" cy="118" r="26" fill="${trim}" opacity=".18"/>
+      <stop offset="0" stop-color="${cloak}"/><stop offset="1" stop-color="${deep}"/>
+    </linearGradient>
+    <radialGradient id="hero-glow-${hero.id}" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="${trim}" stop-opacity=".55"/><stop offset="1" stop-color="${trim}" stop-opacity="0"/>
+    </radialGradient></defs>
+    <circle cx="100" cy="104" r="98" fill="url(#hero-glow-${hero.id})"/>
+    <ellipse cx="100" cy="206" rx="70" ry="9" fill="rgba(0,0,0,.5)"/>
+    <ellipse cx="100" cy="204" rx="52" ry="6" fill="rgba(255,200,110,.25)"/>
+    <path d="M100 12 C138 12 154 52 150 98 L166 200 H34 L50 98 C46 52 62 12 100 12 Z" fill="url(#hero-${hero.id})" stroke="rgba(255,240,210,.55)" stroke-width="3.5"/>
+    <path d="M74 96 L100 196 L126 96 C114 86 86 86 74 96 Z" fill="${trim}" opacity=".28"/>
+    <path d="M70 60 a30 34 0 1 0 60 0 a30 34 0 1 0 -60 0" fill="#e8b98d"/>
+    <path d="M70 58 a30 34 0 0 1 60 0 C118 40 82 40 70 58 Z" fill="#3a2415"/>
+    <path d="M70 60 a30 34 0 0 1 60 0" fill="none" stroke="${trim}" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="89" cy="62" r="5" fill="${trim}"><animate attributeName="opacity" values="1;.5;1" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cx="111" cy="62" r="5" fill="${trim}"><animate attributeName="opacity" values="1;.5;1" dur="3s" repeatCount="indefinite"/></circle>
+    <circle cx="89" cy="62" r="1.8" fill="#fff8e6"/><circle cx="111" cy="62" r="1.8" fill="#fff8e6"/>
+    <path d="M50 126 C76 108 124 108 150 126 L146 148 C120 132 80 132 54 148 Z" fill="${trim}"/>
+    <path d="M58 168 H142" stroke="${trim}" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+    <circle cx="164" cy="112" r="34" fill="url(#hero-glow-${hero.id})"/>
+    <g transform="translate(134,62) scale(.82)"><path d="${GLYPHS[hero.glyph]}" fill="${trim}" stroke="rgba(0,0,0,.4)" stroke-width="3"/></g>
+    <path d="M150 96 L140 150" stroke="${trim}" stroke-width="5" stroke-linecap="round"/>
   </svg>`;
 }
 
-// The flooded lighthouse interior behind every screen: arches, rising water, drifting motes.
+// The flooded lighthouse behind every screen: a great moon, the tower with
+// its sweeping beam, rim-lit arches, hanging lanterns and layered sea.
 export function backdrop(floor = 0) {
-  const hue = 222 - floor * 2;
+  const hue = 214 - floor * 2;
   let motes = '';
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const x = (i * 173) % 1280;
-    const y = (i * 97) % 620;
-    motes += `<circle cx="${x}" cy="${y}" r="${1.5 + (i % 3)}" fill="rgba(190,225,255,${0.12 + (i % 4) * 0.05})"><animate attributeName="cy" values="${y};${y - 26};${y}" dur="${6 + (i % 5)}s" repeatCount="indefinite"/></circle>`;
+    const y = (i * 97) % 600;
+    motes += `<circle cx="${x}" cy="${y}" r="${1.4 + (i % 3)}" fill="rgba(200,232,255,${0.14 + (i % 4) * 0.06})"><animate attributeName="cy" values="${y};${y - 30};${y}" dur="${6 + (i % 5)}s" repeatCount="indefinite"/></circle>`;
   }
+  let stars = '';
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 211 + 40) % 1280;
+    const y = (i * 67) % 330;
+    stars += `<circle cx="${x}" cy="${y}" r="${i % 5 === 0 ? 2.2 : 1.2}" fill="rgba(230,242,255,${0.35 + (i % 4) * 0.14})"/>`;
+  }
+  const lanterns = [150, 400, 640, 880, 1130].map((x, i) => `
+    <line x1="${x}" y1="0" x2="${x}" y2="${86 + (i % 3) * 34}" stroke="rgba(200,215,240,.35)" stroke-width="2"/>
+    <circle cx="${x}" cy="${104 + (i % 3) * 34}" r="30" fill="rgba(255,190,90,.20)"/>
+    <circle cx="${x}" cy="${104 + (i % 3) * 34}" r="9" fill="#ffd98a"/>
+    <circle cx="${x}" cy="${104 + (i % 3) * 34}" r="4" fill="#fff6dc"/>`).join('');
   return `<svg class="backdrop" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="hsl(${hue} 46% 13%)"/><stop offset=".62" stop-color="hsl(${hue + 14} 52% 9%)"/><stop offset="1" stop-color="#05070f"/>
+        <stop offset="0" stop-color="hsl(${hue} 58% 20%)"/><stop offset=".45" stop-color="hsl(${hue + 16} 62% 14%)"/><stop offset=".78" stop-color="hsl(${hue + 24} 66% 10%)"/><stop offset="1" stop-color="#04101e"/>
       </linearGradient>
-      <radialGradient id="lamp" cx=".5" cy=".18" r=".75">
-        <stop offset="0" stop-color="rgba(255,190,90,.34)"/><stop offset=".55" stop-color="rgba(255,170,70,.08)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
+      <radialGradient id="lamp" cx=".5" cy=".16" r=".8">
+        <stop offset="0" stop-color="rgba(255,198,100,.42)"/><stop offset=".5" stop-color="rgba(255,175,75,.12)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
       </radialGradient>
+      <radialGradient id="moon-halo" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="rgba(220,238,255,.5)"/><stop offset="1" stop-color="rgba(220,238,255,0)"/>
+      </radialGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="rgba(255,220,150,.34)"/><stop offset="1" stop-color="rgba(255,220,150,0)"/>
+      </linearGradient>
     </defs>
     <rect width="1280" height="800" fill="url(#sea)"/>
+    ${stars}
+    <circle cx="1086" cy="118" r="150" fill="url(#moon-halo)"/>
+    <circle cx="1086" cy="118" r="56" fill="#eaf3ff"/>
+    <circle cx="1064" cy="100" r="11" fill="rgba(160,185,215,.5)"/>
+    <circle cx="1104" cy="136" r="8" fill="rgba(160,185,215,.45)"/>
+    <circle cx="1096" cy="92" r="6" fill="rgba(160,185,215,.4)"/>
+    <g opacity=".9">
+      <polygon points="640,150 1280,60 1280,300" fill="url(#beam)"><animate attributeName="opacity" values=".55;.95;.55" dur="7s" repeatCount="indefinite"/></polygon>
+      <polygon points="640,150 0,330 0,90" fill="url(#beam)" transform="rotate(180 640 150)"><animate attributeName="opacity" values=".95;.5;.95" dur="7s" repeatCount="indefinite"/></polygon>
+      <path d="M604 800 L622 210 H658 L676 800 Z" fill="rgba(6,12,26,.72)"/>
+      <path d="M618 330 H662 L664 392 H616 Z M614 500 H666 L668 566 H612 Z" fill="rgba(255,190,90,.20)"/>
+      <rect x="614" y="158" width="52" height="54" rx="8" fill="rgba(10,18,36,.9)" stroke="rgba(255,205,120,.8)" stroke-width="3"/>
+      <circle cx="640" cy="185" r="17" fill="#ffe2a0"/>
+      <circle cx="640" cy="185" r="34" fill="rgba(255,205,120,.35)"/>
+      <path d="M606 160 L640 116 L674 160 Z" fill="rgba(6,12,26,.9)" stroke="rgba(255,205,120,.55)" stroke-width="3"/>
+    </g>
     <rect width="1280" height="800" fill="url(#lamp)"/>
-    <g fill="none" stroke="rgba(140,175,220,.16)" stroke-width="26">
+    <g fill="none" stroke="rgba(150,195,240,.30)" stroke-width="30">
       <path d="M90 800 V300 A150 190 0 0 1 390 300 V800"/>
       <path d="M490 800 V240 A150 200 0 0 1 790 240 V800"/>
       <path d="M890 800 V300 A150 190 0 0 1 1190 300 V800"/>
     </g>
-    <g stroke="rgba(120,200,230,.2)" stroke-width="3" fill="none">
-      <path d="M0 700 C160 676 320 724 480 700 C640 676 800 724 960 700 C1080 682 1180 712 1280 696"/>
-      <path d="M0 742 C180 720 340 762 520 742 C700 722 860 762 1040 742 C1140 730 1220 750 1280 740"/>
+    <g fill="none" stroke="rgba(255,214,150,.34)" stroke-width="4">
+      <path d="M90 800 V300 A150 190 0 0 1 390 300 V800"/>
+      <path d="M490 800 V240 A150 200 0 0 1 790 240 V800"/>
+      <path d="M890 800 V300 A150 190 0 0 1 1190 300 V800"/>
+    </g>
+    ${lanterns}
+    <g fill="rgba(10,60,86,.55)">
+      <path d="M0 668 C170 640 330 692 500 668 C670 644 830 692 1000 668 C1120 652 1210 676 1280 662 V800 H0 Z"/>
+    </g>
+    <g stroke="rgba(150,225,245,.5)" stroke-width="4" fill="none" stroke-linecap="round">
+      <path d="M0 668 C170 640 330 692 500 668 C670 644 830 692 1000 668 C1120 652 1210 676 1280 662"/>
+      <path d="M0 716 C190 692 350 736 530 714 C710 692 870 736 1050 714 C1150 702 1230 720 1280 712" opacity=".7"/>
+      <path d="M0 762 C210 740 380 778 560 758 C740 738 900 778 1080 758 C1170 748 1240 762 1280 756" opacity=".45"/>
+    </g>
+    <g stroke="rgba(255,220,160,.35)" stroke-width="5" stroke-linecap="round">
+      <path d="M600 700 h80 M576 734 h128 M606 768 h68"/>
     </g>
     ${motes}
   </svg>`;
