@@ -94,7 +94,7 @@ h1.title { font-size: 64px; letter-spacing: 6px; color: #ffd166; text-align: cen
 .records { color: #8fa5c0; font-size: 15px; }
 
 /* ---------- map ---------- */
-.map-wrap { flex: 1; position: relative; margin: 2px 44px 12px; min-height: 0; }
+.map-wrap { flex: 1; position: relative; margin: 26px 44px 12px; min-height: 0; }
 .map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-node {
   position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%;
@@ -197,7 +197,7 @@ h1.title { font-size: 64px; letter-spacing: 6px; color: #ffd166; text-align: cen
 }
 .end-turn:hover { filter: brightness(1.18); transform: translateY(-2px); }
 .end-turn small { display: block; font-size: 11.5px; font-weight: normal; opacity: .85; }
-.hand { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; justify-content: center; }
+.hand { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; justify-content: center; }
 .hand .card { margin: 0 -14px; transform-origin: 50% 130%; transition: transform .16s, margin .16s; }
 .hand .card:hover, .hand .card.selected { transform: translateY(-52px) scale(1.14) rotate(0deg) !important; z-index: 40; }
 .hand .card.selected { box-shadow: 0 0 0 4px #ffd166, 0 26px 50px rgba(0,0,0,.7); }

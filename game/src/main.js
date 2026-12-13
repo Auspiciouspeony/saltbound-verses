@@ -12,7 +12,6 @@ import { renderApp } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
 import { Rng, seedWord } from './rng.js';
 import { burst, shakeScreen } from './juice.js';
-import { rollOathChoices, applyOath, OATH_BY_ID } from './oaths.js';
 
 const app = document.getElementById('app');
 const status = document.getElementById('status');
@@ -65,18 +64,6 @@ function showEvents(events) {
         div.textContent = ev.high ? '🌊 HIGH TIDE' : '🌊 LOW TIDE';
         document.body.appendChild(div);
         setTimeout(() => div.remove(), 1200);
-        return;
-      }
-      if (ev.t === 'resonance') {
-        sfx.bell();
-        const div = document.createElement('div');
-        div.className = 'resonance-banner';
-        div.textContent = `♪ RESONANCE — ${ev.n} TO ALL ♪`;
-        document.body.appendChild(div);
-        setTimeout(() => div.remove(), 1250);
-        shakeScreen(ev.n >= 16);
-        document.querySelectorAll('.foe:not(.dead)').forEach((el) =>
-          burst(el, ['#ffd166', '#7ce7ff', '#ffffff'], 16, 120));
         return;
       }
       if (ev.t === 'enemyAct') {
@@ -147,12 +134,11 @@ function startRun() {
   const seedInput = document.getElementById('seed-input');
   if (seedInput && seedInput.value.trim()) S.seedText = seedInput.value.trim();
   S.run = newRun(S.heroId, S.seedText, S.tempest);
-  S.run.oathChoices = rollOathChoices(S.run);
   S.selectedUid = null;
   S.armedPotion = null;
-  S.screen = 'oath';
+  S.screen = 'map';
   sfx.bell();
-  announce(`Run started as ${S.run.hero.name}, seed ${S.seedText}. Swear one of three Oaths.`);
+  announce(`Run started as ${S.run.hero.name}, seed ${S.seedText}. Choose a room.`);
   render();
 }
 
@@ -288,7 +274,7 @@ function applyEventChoice(choice) {
     if (!relic) run.gold += 40;
   }
   if (fx.rareCard) {
-    const pool = ['leviathan-call', 'final-verse', 'drowned-choir', 'heart-of-the-reef', 'glass-tide', 'siren-song', 'apotheosis', 'ninth-bell', 'perfect-cadence'];
+    const pool = ['leviathan-call', 'final-verse', 'drowned-choir', 'heart-of-the-reef', 'glass-tide', 'siren-song', 'apotheosis'];
     const id = run.rng.pick(pool);
     run.deck.push(makeCard(id));
     notes.push(`added ${cardView({ id, up: false }).name} to your deck`);
@@ -361,15 +347,6 @@ app.addEventListener('click', (event) => {
   if (act === 'hero') { S.heroId = el.dataset.id; sfx.select(); render(); }
   else if (act === 'difficulty') { S.tempest = el.dataset.id === 'tempest'; sfx.select(); render(); }
   else if (act === 'start' || act === 'again') { S.screen = 'title'; if (act === 'again') render(); else startRun(); }
-  else if (act === 'oath') {
-    const oath = applyOath(run, el.dataset.id);
-    if (oath) {
-      S.screen = 'map';
-      sfx.bell();
-      announce(`${oath.name} sworn. Choose a room.`);
-      render();
-    }
-  }
   else if (act === 'node') { const node = run.map.byId[el.dataset.id]; if (node) enterNode(node); }
   else if (act === 'card' && !S.busy) {
     const uid = Number(el.dataset.uid);
@@ -471,16 +448,6 @@ document.addEventListener('keydown', (event) => {
   if (event.key === '?' || event.key === 'h') { S.modal = S.modal === 'help' ? null : 'help'; render(); return; }
   if (!S.run) return;
   if (event.key === 'd' || event.key === 'D') { S.modal = S.modal === 'deck' ? null : 'deck'; render(); return; }
-  if (S.screen === 'oath') {
-    const num = Number(event.key);
-    if (num >= 1 && num <= 3 && S.run.oathChoices[num - 1]) {
-      applyOath(S.run, S.run.oathChoices[num - 1]);
-      S.screen = 'map';
-      sfx.bell();
-      render();
-    }
-    return;
-  }
   if (S.screen !== 'combat' || S.busy || S.modal) return;
   if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); doEndTurn(); return; }
   const num = Number(event.key);
@@ -503,19 +470,13 @@ function stageShot(name) {
   run.gold = 187;
   run.hp = 54;
   run.floor = 5;
-  for (const id of ['sailors-knot', 'tuning-fork', 'moon-dial', 'tide-glass']) gainRelic(run, RELIC_BY_ID[id]);
-  run.potions = ['fire', 'resonance', 'swift'];
-  run.oathChoices = ['embers', 'lantern', 'deep-purse'];
-  applyOath(run, 'embers');
+  for (const id of ['sailors-knot', 'verse-stone', 'moon-dial', 'tide-glass']) gainRelic(run, RELIC_BY_ID[id]);
+  run.potions = ['fire', 'ward', 'swift'];
   for (const id of ['storm-choir', 'crescendo', 'brine-bloom', 'iron-verse', 'glass-tide', 'maelstrom', 'twin-hooks']) {
     run.deck.push(makeCard(id));
   }
   run.deck[0].up = true;
-  if (name === 'oath') {
-    run.oath = null;
-    run.hp = run.maxHp;
-    S.screen = 'oath';
-  } else if (name === 'map') {
+  if (name === 'map') {
     // Walk a plausible road to floor 7 so visited/current/available all show.
     let node = run.map.nodes.find((n) => n.row === 0);
     run.visited = [node.id];
@@ -528,7 +489,7 @@ function stageShot(name) {
     S.screen = 'map';
   } else if (name === 'draft') {
     S.reward = {
-      gold: 47, healed: 0, cards: ['perfect-cadence', 'moonlit-verse', 'ninth-bell', 'king-tide'],
+      gold: 47, healed: 0, cards: ['leviathan-call', 'moonlit-verse', 'drowned-choir', 'king-tide'],
       relic: RELIC_BY_ID['moon-dial'], potion: 'fire', potionFull: false,
       title: 'ELITE SLAIN', subtitle: 'Captain Vess sinks. Her hoard is yours — draft one verse.',
     };
@@ -539,7 +500,7 @@ function stageShot(name) {
       { kind: 'card', id: 'final-verse', price: 118, sold: false },
       { kind: 'card', id: 'maelstrom', price: 74, sold: false },
       { kind: 'card', id: 'tidecaller', price: 66, sold: false },
-      { kind: 'relic', id: 'tuning-fork', price: 148, sold: false },
+      { kind: 'relic', id: 'moon-dial', price: 162, sold: false },
       { kind: 'potion', id: 'might', price: 48, sold: false },
       { kind: 'remove', id: 'remove', price: 75, sold: false },
     ];
@@ -560,15 +521,13 @@ function stageShot(name) {
     c.enemies[0].block = 8;
     c.enemies[1].hp = 19;
     c.enemies[1].weak = 1;
-    c.resonance = 3;
-    c.lastCardType = 'skill';
-    c.hand = ['duet-strike', 'storm-choir', 'counterpoint', 'glass-tide', 'perfect-cadence']
+    c.hand = ['crescendo', 'storm-choir', 'moonlit-verse', 'glass-tide', 'iron-verse']
       .map((id) => makeCard(id));
     c.hand[1].up = true;
     c.drawPile = run.deck.slice(0, 9);
     c.discard = run.deck.slice(9, 15);
     c.log = [
-      '♪ Resonance 3/4 — one more alternating verse resolves the burst!',
+      'Captain Vess winds up a Broadside — block or finish her!',
       'Brine eats at Captain Vess for 7.',
       'You play Lantern Swing. Captain Vess is Exposed.',
     ];

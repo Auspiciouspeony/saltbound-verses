@@ -17,8 +17,7 @@ export function newRun(heroId, seedText, tempest = false) {
     deck: hero.deck.map((id) => makeCard(id)),
     relics: [hero.relic], potions: [null, null, null],
     floor: 0, map: buildMap(rng), pos: null, visited: [],
-    stats: { kills: 0, cardsPlayed: 0, goldEarned: 0, elites: 0, resonanceBursts: 0 },
-    oath: null, oathChoices: [],
+    stats: { kills: 0, cardsPlayed: 0, goldEarned: 0, elites: 0 },
     combat: null, over: null,
   };
   return run;
@@ -131,7 +130,7 @@ export function combatRewards(run, kind) {
 }
 
 export function buildShop(run) {
-  const discount = (hasRelic(run, 'brass-compass') ? 0.85 : 1) * (run.oath === 'deep-purse' ? 0.8 : 1);
+  const discount = hasRelic(run, 'brass-compass') ? 0.85 : 1;
   const price = (base) => Math.round(base * discount * run.rng.next() * 0.3 + base * discount * 0.85);
   const cards = rollCardRewards(run, 'elite').concat(rollCardRewards(run, 'battle')).slice(0, 5)
     .map((id) => ({ kind: 'card', id, price: price(58), sold: false }));
@@ -154,7 +153,6 @@ export function heal(run, n) {
 
 export function scoreRun(run, won) {
   return run.floor * 100 + run.stats.kills * 25 + run.stats.elites * 150
-    + (run.stats.resonanceBursts ?? 0) * 15
     + run.deck.length * 5 + run.relics.length * 40 + (won ? 1000 + run.hp * 10 : 0)
     + (run.tempest ? 500 : 0);
 }
