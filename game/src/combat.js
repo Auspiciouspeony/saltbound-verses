@@ -6,6 +6,7 @@ import { cardView } from './data-cards.js';
 import { ENEMY_BY_ID } from './data-foes.js';
 import { hasRelic, makeCard } from './run.js';
 import { tideState } from './tide.js';
+import { RESONANCE_THRESHOLD, RESONANCE_BASE_DAMAGE } from './oaths.js';
 
 export function startCombat(run, foeIds, kind) {
   const scale = 1 + run.floor * 0.05 + (run.tempest ? 0.15 : 0);
@@ -13,9 +14,11 @@ export function startCombat(run, foeIds, kind) {
     kind, turn: 0, over: null, log: [], events: [],
     drawPile: run.rng.shuffle(run.deck), hand: [], discard: [], exhausted: [],
     energy: 0, maxEnergy: 3, cardsThisTurn: 0, retainWard: false, tideFlip: false,
+    resonance: 0, lastCardType: null,
     player: {
       ward: 0, str: 0, dex: 0, vuln: 0, weak: 0, frail: 0,
       thorns: 0, plated: 0, regen: 0, artifact: 0, drawPerTurn: 0,
+      burstDmg: 0, burstWard: 0,
     },
     enemies: foeIds.map((id) => spawnEnemy(run, id, scale)),
   };
@@ -30,6 +33,15 @@ export function startCombat(run, foeIds, kind) {
   if (hasRelic(run, 'eel-skin')) p.artifact += 1;
   if (hasRelic(run, 'powder-keg')) for (const e of combat.enemies) damageEnemy(run, e, 8, true);
   if (hasRelic(run, 'siren-scale')) for (const e of combat.enemies) e.poison += 2;
+  // Oath riders (see oaths.js): the build you swore to bends every fight.
+  if (run.oath === 'embers') p.str += 1;
+  if (run.oath === 'reef') p.ward += 6;
+  if (run.oath === 'brine') for (const e of combat.enemies) e.poison += 2;
+  if (run.oath === 'chains') {
+    p.frail += 1;
+    for (const e of combat.enemies) e.weak += 1;
+  }
+  if (hasRelic(run, 'resonant-shell')) combat.resonance = 1;
   log(run, kind === 'boss' ? 'The Drowned Bell tolls for you.' : kind === 'elite' ? 'An elite horror bars the stair!' : 'Something rises from the flooded dark.');
   beginPlayerTurn(run, true);
   return combat;
@@ -130,7 +142,8 @@ function beginPlayerTurn(run, first = false) {
       log(run, 'The Choir Bell tolls — gain 4 Ward.');
     }
   }
-  drawCards(run, 5 + p.drawPerTurn + (first && hasRelic(run, 'sailors-knot') ? 1 : 0));
+  drawCards(run, 5 + p.drawPerTurn + (first && hasRelic(run, 'sailors-knot') ? 1 : 0)
+    + (first && run.oath === 'lantern' ? 1 : 0));
 }
 
 function applyDebuff(run, target, fx) {
@@ -168,6 +181,20 @@ export function damageEnemy(run, foe, raw, ignoreBlock = false) {
     foe.str += 3;
     log(run, `${foe.name} ENRAGES — +3 Might!`);
     emit(run, { t: 'status', who: foe, label: 'ENRAGED!' });
+    if (foe.tier === 'boss') {
+      // The Second Toll: at half health the Bell sheds your work and calls
+      // a voice from the choir, so the endgame is a new fight, not a mop-up.
+      foe.vuln = 0; foe.weak = 0; foe.poison = Math.floor(foe.poison / 2);
+      foe.block += 18;
+      log(run, 'THE SECOND TOLL — the Bell sheds its wounds and calls an Echo Wraith!');
+      emit(run, { t: 'status', who: foe, label: 'SECOND TOLL!' });
+      emit(run, { t: 'tide', high: true });
+      const alive = run.combat.enemies.filter((e) => e.hp > 0).length;
+      if (alive < 3) {
+        const echo = spawnEnemy(run, 'echo-wraith', 1 + run.floor * 0.05);
+        run.combat.enemies.push(echo);
+      }
+    }
   }
   checkCombatEnd(run);
   return dmg;
@@ -227,7 +254,8 @@ export function playCard(run, uid, targetIndex = 0) {
   }
   const targets = fx.aoe ? alive : target ? [target] : [];
   if (fx.dmg) {
-    const bonus = (fx.perVerse ?? 0) * (c.cardsThisTurn - 1);
+    const bonus = (fx.perVerse ?? 0) * (c.cardsThisTurn - 1)
+      + (fx.perResonance ?? 0) * c.resonance;
     const tide = tideState(run);
     const tideBonus = tide.attackBonus + (tide.high ? (fx.tideDmg ?? 0) : 0);
     const each = attackDamage(fx.dmg + bonus + tideBonus, p.str, p.weak, 0);
@@ -250,9 +278,10 @@ export function playCard(run, uid, targetIndex = 0) {
       emit(run, { t: 'status', who: foe, label: `BRINE ${foe.poison}` });
     }
   }
-  if (fx.block || fx.perExhaust) {
+  if (fx.block || fx.perExhaust || fx.blockPerResonance) {
     const tide = tideState(run);
-    const raw = (fx.block ?? 0) + (fx.perExhaust ?? 0) * c.exhausted.length + p.dex
+    const raw = (fx.block ?? 0) + (fx.perExhaust ?? 0) * c.exhausted.length
+      + (fx.blockPerResonance ?? 0) * c.resonance + p.dex
       + tide.wardBonus + (!tide.high ? (fx.tideBlock ?? 0) : 0);
     const gained = p.frail > 0 ? Math.floor(raw * 0.75) : raw;
     p.ward += gained;
@@ -266,6 +295,8 @@ export function playCard(run, uid, targetIndex = 0) {
   if (fx.regen) p.regen += fx.regen;
   if (fx.artifact) p.artifact += fx.artifact;
   if (fx.drawPerTurn) p.drawPerTurn += fx.drawPerTurn;
+  if (fx.burstDmg) p.burstDmg += fx.burstDmg;
+  if (fx.burstWard) p.burstWard += fx.burstWard;
   if (fx.heal) {
     const healed = Math.min(fx.heal, run.maxHp - run.hp);
     run.hp += healed;
@@ -296,8 +327,60 @@ export function playCard(run, uid, targetIndex = 0) {
     }
   }
   if (fx.draw) drawCards(run, fx.draw);
+  // Resonance: alternating card types build the verse; repeating earns
+  // nothing. fx.resonance cards feed it directly, Perfect Cadence spends it.
+  if (fx.spendResonance) c.resonance = 0;
+  const alternated = c.lastCardType !== null && c.lastCardType !== view.type;
+  c.lastCardType = view.type;
+  gainResonance(run, (alternated ? 1 : 0) + (fx.resonance ?? 0));
   checkCombatEnd(run);
   return true;
+}
+
+// Earn Resonance pips; every full set of four resolves as a burst, with
+// leftover pips carried over. Exported for potions and headless tests.
+export function gainResonance(run, n) {
+  const c = run.combat;
+  if (!c || c.over || n <= 0) return;
+  c.resonance += n;
+  while (c.resonance >= RESONANCE_THRESHOLD && !c.over) {
+    c.resonance -= RESONANCE_THRESHOLD;
+    resolveResonance(run);
+  }
+}
+
+function resolveResonance(run) {
+  const c = run.combat;
+  const p = c.player;
+  run.stats.resonanceBursts = (run.stats.resonanceBursts ?? 0) + 1;
+  let dmg = RESONANCE_BASE_DAMAGE + p.burstDmg;
+  if (run.oath === 'embers') dmg += 5;
+  if (hasRelic(run, 'tuning-fork')) dmg += 3;
+  log(run, `RESONANCE — the verse resolves for ${dmg} damage to ALL!`);
+  emit(run, { t: 'resonance', n: dmg });
+  for (const foe of c.enemies.filter((e) => e.hp > 0)) {
+    damageEnemy(run, foe, dmg);
+    if (foe.hp <= 0) continue;
+    if (run.oath === 'brine') foe.poison += 5;
+    if (run.oath === 'chains') { foe.vuln += 1; foe.weak += 1; }
+  }
+  let ward = p.burstWard;
+  if (run.oath === 'reef') ward += 12;
+  if (hasRelic(run, 'salt-metronome')) ward += 6;
+  if (ward > 0) { p.ward += ward; emit(run, { t: 'block', who: 'player', n: ward }); }
+  if (run.oath === 'deep-purse') {
+    run.gold += 8;
+    run.stats.goldEarned += 8;
+    log(run, 'The Deep Purse shakes loose 8 gold.');
+  }
+  if (run.oath === 'lantern') {
+    const healed = Math.min(3, run.maxHp - run.hp);
+    run.hp += healed;
+    if (healed) emit(run, { t: 'heal', who: 'player', n: healed });
+  }
+  c.energy += 1;
+  drawCards(run, 1 + (run.oath === 'lantern' ? 1 : 0) + (hasRelic(run, 'duet-ribbon') ? 1 : 0));
+  checkCombatEnd(run);
 }
 
 export function usePotion(run, slot, targetIndex = 0) {
@@ -315,6 +398,14 @@ export function usePotion(run, slot, targetIndex = 0) {
   if (id === 'breath') c.energy += 2;
   if (id === 'might') p.str += 2;
   if (id === 'swift') drawCards(run, 3);
+  if (id === 'resonance') gainResonance(run, 2);
+  if (id === 'tide') {
+    c.tideFlip = !c.tideFlip;
+    const tide = tideState(run);
+    log(run, `You turn the tide — ${tide.label}: ${tide.effect}!`);
+    emit(run, { t: 'tide', high: tide.high });
+    drawCards(run, 2);
+  }
   log(run, `You quaff a potion.`);
   checkCombatEnd(run);
   return true;

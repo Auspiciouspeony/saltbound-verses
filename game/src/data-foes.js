@@ -22,6 +22,10 @@ export const ENEMIES = [
   E('the-choirmaster', 'The Choirmaster', 'elite', 'choir', [72, 80], [atk('Discord', 5, 3), curse('Waterlogged Hymn', 'waterlogged', 2), buff('Crescendo', 2), atk('Shattering Note', 15, 1, 2)]),
   E('mother-of-pearl', 'Mother of Pearl', 'elite', 'pearl', [88, 100], [atk('Pearl Barrage', 4, 3), def('Nacre Shell', 16), summon('Spawn a Husk', 'barnacle-husk', 1), atk('Crushing Clamp', 14, 1, 2)], { plated: 3 }),
 
+  E('echo-wraith', 'Echo Wraith', 'normal', 'echo', [24, 30], [atk('Echoing Peck', 5, 2), debuff('Feedback', { frail: 1 }), atk('Resonant Shriek', 9, 1, 2)]),
+  E('leviathan-spawn', 'Leviathan Spawn', 'normal', 'spawn', [42, 52], [atk('Tail Sweep', 11), atk('Gnashing Maw', 6, 2), buff('Deep Hunger', 2, 1)], { thorns: 1 }),
+
+  E('the-ninth-warden', 'The Ninth Warden', 'elite', 'warden', [84, 94], [atk('Oathbreaker', 13), summon('Call an Echo', 'echo-wraith', 2), debuff('Silence the Verse', { weak: 1, frail: 1 }), atk('Ninefold Toll', 4, 3, 2)], { plated: 2 }),
   E('the-drowned-bell', 'THE DROWNED BELL', 'boss', 'bellboss', [150, 164], [
     atk('Funeral Toll', 14), atk('Peal of Ruin', 7, 3), curse('Drowning Hymn', 'waterlogged', 2),
     buff('The Tide Answers', 3, 2), def('Bronze Silence', 20), debuff('Deafening', { weak: 2, frail: 2 }),
@@ -32,9 +36,9 @@ export const ENEMY_BY_ID = Object.fromEntries(ENEMIES.map((e) => [e.id, e]));
 
 export const ENCOUNTERS = {
   early: [['gull-wraith'], ['drowned-sailor'], ['reef-spider', 'gull-wraith'], ['lantern-eel'], ['barnacle-husk']],
-  mid: [['bell-ghoul'], ['tide-cultist', 'gull-wraith'], ['kelp-horror'], ['lantern-eel', 'reef-spider'], ['drowned-sailor', 'drowned-sailor']],
-  late: [['kelp-horror', 'tide-cultist'], ['bell-ghoul', 'lantern-eel'], ['barnacle-husk', 'bell-ghoul'], ['tide-cultist', 'tide-cultist', 'gull-wraith']],
-  elite: [['captain-vess'], ['the-choirmaster'], ['mother-of-pearl']],
+  mid: [['bell-ghoul'], ['tide-cultist', 'gull-wraith'], ['kelp-horror'], ['lantern-eel', 'reef-spider'], ['drowned-sailor', 'drowned-sailor'], ['echo-wraith', 'gull-wraith']],
+  late: [['kelp-horror', 'tide-cultist'], ['bell-ghoul', 'lantern-eel'], ['barnacle-husk', 'bell-ghoul'], ['tide-cultist', 'tide-cultist', 'gull-wraith'], ['leviathan-spawn'], ['echo-wraith', 'echo-wraith']],
+  elite: [['captain-vess'], ['the-choirmaster'], ['mother-of-pearl'], ['the-ninth-warden']],
   boss: [['the-drowned-bell']],
 };
 
@@ -60,6 +64,10 @@ export const RELICS = [
   R('bell-clapper', 'Bell Clapper', 'bell', 'Elite and boss rewards heal you for 12 HP.'),
   R('moon-dial', 'Moon Dial', 'compass', 'Tide bonuses are +1 stronger: HIGH TIDE attacks +3, LOW TIDE Ward +4.'),
   R('choir-bell', 'Choir Bell', 'bell', 'Whenever the tide turns, gain 4 Ward.'),
+  R('tuning-fork', 'Tuning Fork', 'verse', 'Resonance bursts deal +3 damage.'),
+  R('resonant-shell', 'Resonant Shell', 'gem', 'Start each combat with 1 Resonance.'),
+  R('salt-metronome', 'Salt Metronome', 'compass', 'Resonance bursts also grant 6 Ward.'),
+  R('duet-ribbon', 'Duet Ribbon', 'feather', 'Resonance bursts draw an extra card.'),
 ];
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map((r) => [r.id, r]));
 
@@ -71,6 +79,8 @@ export const POTIONS = [
   P('might', 'Might Potion', 'blade', 'Gain 2 Might.'),
   P('brine', 'Brine Potion', 'flask', 'Apply 8 Brine to an enemy.'),
   P('swift', 'Swift Potion', 'eye', 'Draw 3 cards.'),
+  P('resonance', 'Resonance Potion', 'verse', 'Gain 2 Resonance.'),
+  P('tide', 'Tide Potion', 'wave', 'Turn the tide now. Draw 2 cards.'),
 ];
 export const POTION_BY_ID = Object.fromEntries(POTIONS.map((p) => [p.id, p]));
 
@@ -127,6 +137,33 @@ export const EVENTS = [
       { label: 'Read until your eyes burn', hint: 'Add a rare card, lose 6 HP', fx: { rareCard: true, self: 6 } },
       { label: 'Tear out a page', hint: 'Remove a card from your deck', fx: { removeChoice: true } },
       { label: 'Copy a verse', hint: 'Duplicate a random card in your deck', fx: { duplicate: true } },
+    ],
+  },
+  {
+    id: 'ninth-bell-shrine', title: 'The Ninth Bell Shrine', art: 'shrine',
+    text: 'Nine bells hang here, eight cracked. The ninth is warm, and it is humming your Oath back at you, slightly out of tune.',
+    choices: [
+      { label: 'Strike the ninth bell', hint: 'Gain a relic, lose 6 HP', fx: { relic: true, self: 6 } },
+      { label: 'Tune your verses to it', hint: 'Upgrade 2 random cards', fx: { upgrade: 2 } },
+      { label: 'Leave it humming', hint: 'Heal 10 HP', fx: { heal: 10 } },
+    ],
+  },
+  {
+    id: 'duet-ghost', title: 'The Duet Ghost', art: 'siren',
+    text: 'A warden who climbed before you sings the first half of a verse, then waits, eyebrows raised, for the answer.',
+    choices: [
+      { label: 'Answer in harmony', hint: 'Add a random rare card', fx: { rareCard: true } },
+      { label: 'Answer in dissonance', hint: 'Gain 70 gold, gain Waterlogged', fx: { gold: 70, curse: 'waterlogged' } },
+      { label: 'Bow and climb on', hint: 'Gain 5 Max HP', fx: { maxHp: 5 } },
+    ],
+  },
+  {
+    id: 'tuning-room', title: 'The Tuning Room', art: 'forge',
+    text: 'Forks, wires and a metronome that ticks in tide-time. Every tool here exists to make one verse land exactly when it should.',
+    choices: [
+      { label: 'Re-tune a verse', hint: 'Upgrade a card of your choice', fx: { upgradeChoice: true } },
+      { label: 'Cut a verse from the song', hint: 'Remove a card from your deck', fx: { removeChoice: true } },
+      { label: 'Sell the metronome', hint: 'Gain 55 gold', fx: { gold: 55 } },
     ],
   },
 ];

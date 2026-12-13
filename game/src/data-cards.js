@@ -1,4 +1,5 @@
-// The card pool: three wardens, forty-eight verses to draft, upgrade and combine.
+// The card pool: three wardens, fifty-three verses to draft, upgrade and combine.
+// Resonance verses (resonance / perResonance / burstDmg) feed the Oath rhythm in oaths.js.
 // Tide verses (tideDmg / tideBlock / flipTide) ride the Turning Tide in tide.js.
 // fx is read by combat.js; `up` overrides fields when a card is upgraded at a rest site.
 
@@ -93,6 +94,19 @@ export const CARDS = [
   C('apotheosis', 'Apotheosis', 2, 'skill', 'rare', 'flame', { str: 2, dex: 2, heal: 6 }, 'Gain 2 Might and 2 Grace. Heal 6 HP. Exhaust.', { cost: 1, fx: { str: 2, dex: 2, heal: 6 }, text: 'Gain 2 Might and 2 Grace. Heal 6 HP. Exhaust.' }, { exhaust: true }),
 
   C('king-tide', 'King Tide', 2, 'attack', 'rare', 'wave', { dmg: 10, aoe: true, tideDmg: 8 }, 'Deal 10 damage to ALL enemies. HIGH TIDE: +8 more.', { fx: { dmg: 13, aoe: true, tideDmg: 10 }, text: 'Deal 13 damage to ALL enemies. HIGH TIDE: +10 more.' }),
+
+
+  // --- resonance verses: alternate card types, resolve the verse (oaths.js) ---
+  C('counterpoint', 'Counterpoint', 1, 'attack', 'common', 'verse', { dmg: 5, resonance: 1 }, 'Deal 5 damage. Gain 1 Resonance.', { fx: { dmg: 8, resonance: 1 }, text: 'Deal 8 damage. Gain 1 Resonance.' }),
+  C('answering-verse', 'Answering Verse', 1, 'skill', 'common', 'verse', { block: 5, resonance: 1 }, 'Gain 5 Ward. Gain 1 Resonance.', { fx: { block: 8, resonance: 1 }, text: 'Gain 8 Ward. Gain 1 Resonance.' }),
+  C('duet-strike', 'Duet Strike', 1, 'attack', 'common', 'blade', { dmg: 4, perResonance: 3 }, 'Deal 4 damage, +3 for each Resonance you have.', { fx: { dmg: 6, perResonance: 4 }, text: 'Deal 6 damage, +4 for each Resonance you have.' }),
+  C('held-note', 'Held Note', 1, 'skill', 'common', 'bell', { block: 4, blockPerResonance: 3 }, 'Gain 4 Ward, +3 for each Resonance you have.', { fx: { block: 6, blockPerResonance: 4 }, text: 'Gain 6 Ward, +4 for each Resonance you have.' }),
+  C('call-and-response', 'Call and Response', 1, 'attack', 'uncommon', 'verse', { dmg: 7, draw: 1, resonance: 1 }, 'Deal 7 damage. Draw 1 card. Gain 1 Resonance.', { fx: { dmg: 10, draw: 1, resonance: 1 }, text: 'Deal 10 damage. Draw 1 card. Gain 1 Resonance.' }),
+  C('syncopation', 'Syncopation', 0, 'skill', 'uncommon', 'feather', { energy: 1, resonance: 1 }, 'Gain 1 Breath. Gain 1 Resonance. Exhaust.', { fx: { energy: 1, draw: 1, resonance: 1 }, text: 'Gain 1 Breath. Draw 1 card. Gain 1 Resonance. Exhaust.' }, { exhaust: true }),
+  C('harmony-ward', 'Harmony Ward', 1, 'power', 'uncommon', 'shield', { burstWard: 5 }, 'Resonance bursts also grant 5 Ward.', { fx: { burstWard: 8 }, text: 'Resonance bursts also grant 8 Ward.' }),
+  C('dissonance', 'Dissonance', 2, 'attack', 'uncommon', 'storm', { dmg: 5, aoe: true, resonance: 2 }, 'Deal 5 damage to ALL enemies. Gain 2 Resonance.', { fx: { dmg: 8, aoe: true, resonance: 2 }, text: 'Deal 8 damage to ALL enemies. Gain 2 Resonance.' }),
+  C('ninth-bell', 'Voice of the Ninth Bell', 2, 'power', 'rare', 'bell', { burstDmg: 6, resonance: 1 }, 'Resonance bursts deal +6 damage. Gain 1 Resonance.', { cost: 1, fx: { burstDmg: 6, resonance: 1 }, text: 'Resonance bursts deal +6 damage. Gain 1 Resonance.' }),
+  C('perfect-cadence', 'Perfect Cadence', 2, 'attack', 'rare', 'verse', { dmg: 8, perResonance: 6, spendResonance: true }, 'Deal 8 damage, +6 per Resonance held, then spend all Resonance. Exhaust.', { fx: { dmg: 12, perResonance: 7, spendResonance: true }, text: 'Deal 12 damage, +7 per Resonance held, then spend all Resonance. Exhaust.' }, { exhaust: true }),
 
   // --- curses & statuses (never drafted) ---
   C('waterlogged', 'Waterlogged', -1, 'curse', 'curse', 'wave', {}, 'Unplayable. At end of turn, lose 2 HP.', {}, { unplayable: true }),

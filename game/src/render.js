@@ -7,6 +7,7 @@ import { intentText } from './combat.js';
 import { availableNodes } from './run.js';
 import { backdrop, creatureArt, glyph, heroArt, NODE_GLYPHS, NODE_LABELS } from './art.js';
 import { tideState, tideBoosts } from './tide.js';
+import { OATH_BY_ID, RESONANCE_THRESHOLD, burstForecast } from './oaths.js';
 
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -65,6 +66,7 @@ export function topBar(S) {
     <div class="hpbar"><div style="width:${hpPct}%"></div><span>${run.hp} / ${run.maxHp} HP</span></div>
     <div class="stat" title="Gold">◉ <b>${run.gold}</b> gold</div>
     <div class="stat" title="Floor">Floor <b>${Math.min(15, run.floor + 1)}</b>/15</div>
+    ${run.oath ? `<div class="oath-chip" style="--oath:${OATH_BY_ID[run.oath].color}" title="${esc(OATH_BY_ID[run.oath].name)} — ${esc(OATH_BY_ID[run.oath].boon)} ${esc(OATH_BY_ID[run.oath].bane)}">${glyph(OATH_BY_ID[run.oath].glyph, 20)} ${esc(OATH_BY_ID[run.oath].name)}</div>` : ''}
     <button class="icon-btn" data-act="deck" title="View your deck (D)">🂡 Deck ${run.deck.length}</button>
     <div class="relic-row">${relics}</div>
     <div class="potion-row">${potions}</div>
@@ -85,7 +87,7 @@ export function titleScreen(S) {
   return `<div class="screen title-screen">
     <div>
       <h1 class="title">SALTBOUND VERSES</h1>
-      <p class="subtitle">Climb the drowned lighthouse. Draft your verses, ride the Turning Tide, silence the Drowned Bell — or join its choir.</p>
+      <p class="subtitle">Climb the drowned lighthouse. Swear an Oath, alternate your verses to build Resonance, ride the Turning Tide — silence the Drowned Bell, or join its choir.</p>
     </div>
     <div class="hero-row">${heroes}</div>
     <div class="title-controls">
@@ -98,6 +100,29 @@ export function titleScreen(S) {
       <button class="ghost-btn" data-act="help">How to Play</button>
     </div>
     <p class="records">${esc(S.recordsText)} · Keyboard: 1–9 play cards · Enter ends turn · D deck · ? help</p>
+  </div>`;
+}
+
+export function oathScreen(S) {
+  const run = S.run;
+  const cards = run.oathChoices.map((id) => {
+    const o = OATH_BY_ID[id];
+    return `<div class="panel oath-card" style="--oath:${o.color}" data-act="oath" data-id="${o.id}" tabindex="0" role="button" aria-label="Swear the ${esc(o.name)}">
+      <div class="oath-glyph">${glyph(o.glyph, 72)}</div>
+      <h3>${esc(o.name)}</h3>
+      <p class="oath-creed">${esc(o.creed)}</p>
+      <p class="oath-boon">✦ ${esc(o.boon)}</p>
+      <p class="oath-bane">☠ ${esc(o.bane)}</p>
+      <div class="oath-burst">${esc(o.burst)} · every burst: damage to ALL, +1 Breath, draw 1</div>
+    </div>`;
+  }).join('');
+  return `<div class="screen">
+    <div class="screen-head"><h2>SWEAR YOUR OATH</h2>
+    <p>The Ninth Bell offers three bargains, ${esc(run.hero.name.split(',')[0])}. One boon, one bane — it will bend every fight, shop and draft of this climb. Seed “${esc(run.seed)}”</p></div>
+    <div class="center-stage">
+      <div class="choice-row oath-row">${cards}</div>
+      <p class="records">Resonance: alternate card types (attack → skill → power) to earn pips. At ${RESONANCE_THRESHOLD} pips the verse resolves.</p>
+    </div>
   </div>`;
 }
 
@@ -130,7 +155,7 @@ export function mapScreen(S) {
     `<span class="floor-tag" style="top:calc(${94 - (r / 14) * 88}% - 8px)">FLOOR ${r + 1}</span>`).join('');
   return `<div class="screen">
     <div class="screen-head"><h2>THE DROWNED LIGHTHOUSE</h2>
-    <p>Choose your road upward — every room is a wager. Seed “${esc(run.seed)}”${run.tempest ? ' · 🌩 Tempest' : ''}</p></div>
+    <p>${run.floor < 5 ? 'Act I — The Flooded Stair' : run.floor < 10 ? 'Act II — The Choir Loft' : 'Act III — The Bell Chamber'} · every room is a wager · Seed “${esc(run.seed)}”${run.tempest ? ' · 🌩 Tempest' : ''}${run.oath ? ` · ${esc(OATH_BY_ID[run.oath].name)}` : ''}</p></div>
     <div class="map-wrap">
       <svg class="map-svg" aria-hidden="true">${edges}</svg>
       ${floorTags}${nodes}
@@ -175,7 +200,7 @@ export function combatScreen(S) {
     : S.armedPotion !== null
       ? 'Choose a target for the potion (Esc to cancel)'
       : c.turn === 1 && run.floor === 0
-        ? 'Click a card to play it. Watch the intent above each enemy — then End Turn.'
+        ? 'Click a card to play it. Alternate attack/skill to build Resonance ♪, watch enemy intents — then End Turn.'
         : '';
   return `<div class="screen">
     <div class="battlefield">
@@ -183,6 +208,11 @@ export function combatScreen(S) {
       <div class="tide-pill ${tide.high ? 'high' : 'low'}" title="The Turning Tide: HIGH TIDE turns boost attacks, LOW TIDE turns boost Ward. It turns every turn — plan around it!">
         <span class="tide-wave">${tide.high ? '🌊▲' : '🌊▼'}</span>
         <b>${tide.label}</b><span>${tide.effect}</span><small>${tide.next}</small>
+      </div>
+      <div class="resonance-meter" title="Resonance: alternate card types to earn pips. At ${RESONANCE_THRESHOLD} the verse resolves — ${esc(burstForecast(run))}.">
+        <span class="resonance-label">♪ RESONANCE</span>
+        <span class="resonance-pips">${Array.from({ length: RESONANCE_THRESHOLD }, (_, i) => `<i class="${i < c.resonance ? 'on' : ''}"></i>`).join('')}</span>
+        <small>${c.lastCardType ? `last ${c.lastCardType} — alternate to gain a pip` : 'alternate types to gain pips'} · burst: ${esc(burstForecast(run))}</small>
       </div>
       <div class="fighter hero-side" id="hero-fighter">
         <div>${heroArt(run.hero, 234)}</div>
@@ -319,8 +349,9 @@ export function endScreen(S) {
         <div><b>${run.stats.kills}</b><span>KILLS</span></div>
         <div><b>${run.deck.length}</b><span>DECK</span></div>
         <div><b>${run.relics.length}</b><span>RELICS</span></div>
+        <div><b>${run.stats.resonanceBursts ?? 0}</b><span>RESONANCE ♪</span></div>
       </div>
-      <p class="records">${esc(S.recordsText)} · Seed “${esc(run.seed)}” · ${esc(run.hero.name)}</p>
+      <p class="records">${esc(S.recordsText)} · Seed “${esc(run.seed)}” · ${esc(run.hero.name)}${run.oath ? ` · ${esc(OATH_BY_ID[run.oath].name)}` : ''}</p>
       <div style="display:flex;gap:16px">
         <button class="big-btn" data-act="again">⚓ New Run</button>
         <button class="ghost-btn" data-act="deck">View Final Deck</button>
@@ -343,6 +374,8 @@ export function modalHtml(S) {
         <div><b>Might</b> adds damage to every hit; <b>Grace</b> adds Ward to every block card. <b>Plated</b> grants Ward each turn, <b>Thorns</b> punish attackers, <b>Aegis</b> negates one hex, <b>Regen</b> heals each turn.</div>
         <div><b>Deckbuilding.</b> Win fights to draft 1 of 3 cards (or skip — lean decks win). Elites and the boss grant relics. Rest sites heal, upgrade, or thin your deck. The merchant sells cards, relics, potions and card removal.</div>
         <div><b>The Turning Tide 🌊.</b> The sea breathes through every fight: on <b>HIGH TIDE</b> turns your attacks deal +2 damage; on <b>LOW TIDE</b> turns your Ward cards gain +3 Ward. It turns every turn and the banner over the battlefield always forecasts the next turn — hold your big attacks for high water, brace on the ebb. Tide verses (Moonlit Verse, Low-Water Psalm, Tidecaller, King Tide) ride it harder, and glowing cards are boosted right now.</div>
+        <div><b>Oaths.</b> Before the climb you swear one of three seeded Oaths — a boon welded to a bane (Embers bursts harder but costs Max HP, the Deep Purse floods you with gold but weighs you down, and so on). Your Oath is in the top bar; hover it any time. Draft and shop around the plan you swore to.</div>
+        <div><b>Resonance ♪.</b> Alternate card types — attack, then skill, then power — and each change of type earns 1 Resonance pip (meter over the battlefield). Repeating a type earns nothing. At ${RESONANCE_THRESHOLD} pips the verse resolves: damage to ALL enemies, +1 Breath, draw 1, plus your Oath/relic riders. Resonance verses feed pips directly; Duet Strike and Held Note scale with pips you are holding, Perfect Cadence spends them all.</div>
         <div><b>Potions</b> (top right) are free to use, any time on your turn. <b>Powers</b> last the whole combat. <b>Exhaust</b> cards leave until the next fight. Curses clog your hand — remove them when you can.</div>
       </div>
       <div class="close-row"><button class="big-btn" data-act="close-modal">Back to the Climb</button></div>
@@ -376,7 +409,7 @@ export function modalHtml(S) {
 
 export function renderApp(S) {
   const screens = {
-    title: titleScreen, map: mapScreen, combat: combatScreen, reward: rewardScreen,
+    title: titleScreen, oath: oathScreen, map: mapScreen, combat: combatScreen, reward: rewardScreen,
     rest: restScreen, shop: shopScreen, event: eventScreen, treasure: treasureScreen,
     victory: endScreen, defeat: endScreen,
   };
